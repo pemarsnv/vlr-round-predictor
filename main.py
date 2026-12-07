@@ -5,7 +5,8 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-import data_fetcher
+from database import data_fetcher
+from database import database_setup
 
 API_DIR = Path(__file__).resolve().parent / "vlrggapi"
 API_PYTHON = API_DIR / ".venv" / (
@@ -14,6 +15,7 @@ API_PYTHON = API_DIR / ".venv" / (
 API_URL = "http://127.0.0.1:3001"
 
 def main():
+
     api = subprocess.Popen(
         [
             str(API_PYTHON), "-m", "uvicorn", "main:app",
@@ -21,13 +23,20 @@ def main():
         ],
         cwd=API_DIR,
      )
+
     try:
         # start the vlrggapi
         wait_for_api(api)
         # start data retrieval
         if os.path.exists("rounds.csv"):
             os.remove("rounds.csv")
-        data_fetcher.retrieve_rounds()
+        answer = input("Do you want to create the database? [Y/N]")
+        if answer.lower() == "y":
+            database_setup.create_database()
+        answer = input("Do you want to fetch the data from VLRGGAPI and insert data in the database? [Y/N]")
+        if answer.lower() == "y":
+            data_fetcher.retrieve_rounds()
+
     finally:
         if api.poll() is None:
             api.terminate()

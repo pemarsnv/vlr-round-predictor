@@ -17,11 +17,21 @@ TIER_1_PATTERNS = [
 ]
 
 
-def is_tier_1(event):
+def is_tier_1_before_2027(event):
+    if re.search("2027", event["title"]):
+        return False
     return any(
         re.search(pattern, event["title"])
         for pattern in TIER_1_PATTERNS
     )
+
+def is_tier_1_after_2027(event):
+    if re.search("2027", event["title"]):
+        return any(
+            re.search(pattern, event["title"])
+            for pattern in TIER_1_PATTERNS
+        )
+    return False
 
 
 def get_all_events():
@@ -29,7 +39,7 @@ def get_all_events():
     vct_events = []
     response = []
 
-    for page in range(1, 101):
+    for page in range(1, 3):
         request_success = False
         tries = 0
 
@@ -61,7 +71,8 @@ def get_all_events():
         data = response.json()["data"]["segments"]
 
         for event in data:
-            if is_tier_1(event):
+            if is_tier_1_before_2027(event):
+                print(event)
                 vct_events.append(event)
 
         print(f"Page {page}/100 processed")
@@ -145,7 +156,7 @@ def get_all_rounds_from_matches(matches_ids):
             print(f"No data found for match {match_id}.")
             continue
 
-        print(data["data"])
+        ## print(data["data"])
         game = data["data"]["segments"][0]
 
         if not game["rounds"]:
@@ -182,6 +193,8 @@ def get_all_rounds_from_matches(matches_ids):
 
 
 def retrieve_rounds():
+
+
     vct_events = get_all_events()
     vct_matches = get_all_matches_ids_from_events(vct_events)
     get_all_rounds_from_matches(vct_matches)

@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS regions(
+    id TEXT PRIMARY KEY);
+
+CREATE TABLE IF NOT EXISTS teams(
+    id TEXT PRIMARY KEY,
+    region_id TEXT NOT NULL,
+    FOREIGN KEY(region_id) REFERENCES regions(id));
+
+CREATE TABLE IF NOT EXISTS events(
+    id INTEGER PRIMARY KEY,
+    name TEXT,
+    region_id TEXT,
+    FOREIGN KEY(region_id) REFERENCES regions(id));
+
+CREATE TABLE IF NOT EXISTS matches(
+    id INTEGER PRIMARY KEY,
+    team1_id TEXT,
+    team2_id TEXT,
+    event_id INTEGER,
+    date TEXT NOT NULL,
+    FOREIGN KEY(team1_id) REFERENCES teams(id),
+    FOREIGN KEY(team2_id) REFERENCES teams(id),
+    FOREIGN KEY(event_id) REFERENCES events(id));
+
+CREATE TABLE IF NOT EXISTS games(
+    id INTEGER PRIMARY KEY,
+    match_id INTEGER,
+    map TEXT NOT NULL,
+    FOREIGN KEY(match_id) REFERENCES matches(id));
+
+CREATE TABLE IF NOT EXISTS rounds(
+    round_number INTEGER,
+    game_id INTEGER NOT NULL,
+    atk_team_id TEXT,
+    def_team_id TEXT,
+    winner_team_id TEXT,
+    economy_status INTEGER NOT NULL,
+    team_1_score INTEGER NOT NULL,
+    team_2_score INTEGER NOT NULL,
+    PRIMARY KEY(round_number, game_id),
+    FOREIGN KEY(game_id) REFERENCES games(id))

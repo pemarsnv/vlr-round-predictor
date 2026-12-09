@@ -5,5 +5,8 @@ from typing import Optional
 @dataclass
 class Event:
     identifier: int
-    name: Optional[str]
-    region: Optional[str]
+    name: str
+    region: str
+
+    def __str__(self):
+        return self.name + " (" + self.identifier.__str__() + ") [" + self.region + "]"

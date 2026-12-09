@@ -4,6 +4,8 @@ from pprint import pprint
 
 import requests
 
+from database.dao import event_dao
+from database.dao.event import Event
 from round import Round
 
 TIER_1_PATTERNS = [
@@ -70,9 +72,15 @@ def get_all_events():
 
         data = response.json()["data"]["segments"]
 
-        for event in data:
-            if is_tier_1_before_2027(event):
+        for event_line in data:
+            if is_tier_1_before_2027(event_line):
+                print(event_line)
+                title = event_line['title']
+                event_id = event_line['event_id']
+                region = event_line['region']
+                event = Event(event_id, title, region)
                 print(event)
+                event_dao.save(event)
                 vct_events.append(event)
 
         print(f"Page {page}/100 processed")
@@ -196,5 +204,5 @@ def retrieve_rounds():
 
 
     vct_events = get_all_events()
-    vct_matches = get_all_matches_ids_from_events(vct_events)
-    get_all_rounds_from_matches(vct_matches)
+    ##vct_matches = get_all_matches_ids_from_events(vct_events)
+    ##get_all_rounds_from_matches(vct_matches)

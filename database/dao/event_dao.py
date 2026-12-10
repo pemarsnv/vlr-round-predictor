@@ -1,7 +1,9 @@
 from typing import List, Optional
 
-from .dao import DaoInterface
-from .event import Event
+from database.dao.dao import DaoInterface
+from database.dao.event import Event
+from enumeration.region import Region
+
 
 
 _SELECT = "SELECT id, name, region_id FROM events"
@@ -12,16 +14,22 @@ class EventDao(DaoInterface):
         row = self.connection.execute(
             f"{_SELECT} WHERE id = ?", (identifier,)
         ).fetchone()
-        return Event(*row) if row is not None else None
+
+        if row is None:
+            return None
+        return Event(row[0], row[1], Region.get_value_from_string(row[2]))
 
     def find_all(self) -> List[Event]:
-        return [Event(*row) for row in self.connection.execute(_SELECT)]
+        event_list = []
+        for row in self.connection.execute(_SELECT):
+            event_list.append(Event(row[0], row[1], Region.get_value_from_string(row[2])))
+        return event_list
 
     def save(self, instance: Event) -> None:
         with self.connection:
             self.connection.execute(
                 "INSERT INTO events (id, name, region_id) VALUES (?, ?, ?)",
-                (instance.identifier, instance.name, instance.region),
+                (instance.identifier, instance.name, instance.region.value),
             )
 
     def update(self, instance: Event) -> None:

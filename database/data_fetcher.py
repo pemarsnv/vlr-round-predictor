@@ -4,8 +4,12 @@ from pprint import pprint
 
 import requests
 
-from database.dao import event_dao
+from sqlite3 import Connection as SQLite3Connection
+
+import database.database_setup
 from database.dao.event import Event
+from database.dao.event_dao import EventDao
+from enumeration.region import Region
 from round import Round
 
 TIER_1_PATTERNS = [
@@ -18,6 +22,8 @@ TIER_1_PATTERNS = [
     r"Champions Tour",
 ]
 
+db_connection = database.database_setup.get_connection()
+
 
 def is_tier_1_before_2027(event):
     if re.search("2027", event["title"]):
@@ -26,6 +32,7 @@ def is_tier_1_before_2027(event):
         re.search(pattern, event["title"])
         for pattern in TIER_1_PATTERNS
     )
+
 
 def is_tier_1_after_2027(event):
     if re.search("2027", event["title"]):
@@ -71,17 +78,18 @@ def get_all_events():
             continue
 
         data = response.json()["data"]["segments"]
+        event_dao = EventDao(db_connection)
 
         for event_line in data:
             if is_tier_1_before_2027(event_line):
                 print(event_line)
                 title = event_line['title']
                 event_id = event_line['event_id']
-                region = event_line['region']
+                region = Region.get_value_from_string(event_line['region'])
+                print(region)
                 event = Event(event_id, title, region)
-                print(event)
                 event_dao.save(event)
-                vct_events.append(event)
+                print(event)
 
         print(f"Page {page}/100 processed")
 
@@ -201,8 +209,6 @@ def get_all_rounds_from_matches(matches_ids):
 
 
 def retrieve_rounds():
-
-
     vct_events = get_all_events()
     ##vct_matches = get_all_matches_ids_from_events(vct_events)
     ##get_all_rounds_from_matches(vct_matches)

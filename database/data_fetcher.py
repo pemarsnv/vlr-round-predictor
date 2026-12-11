@@ -22,7 +22,9 @@ TIER_1_PATTERNS = [
     r"Champions Tour",
 ]
 
+# database connection and DAOs initialisation
 db_connection = database.database_setup.get_connection()
+event_dao = EventDao(db_connection)
 
 
 def is_tier_1_before_2027(event):
@@ -43,9 +45,8 @@ def is_tier_1_after_2027(event):
     return False
 
 
-def get_all_events():
+def fetch_all_events():
     url = "http://127.0.0.1:3001/v2/events"
-    vct_events = []
     response = []
 
     for page in range(1, 3):
@@ -53,19 +54,13 @@ def get_all_events():
         tries = 0
 
         while tries < 10:
-            response = requests.get(
-                url,
-                params={
-                    "q": "completed",
-                    "page": page
-                },
-                timeout=60,
-            )
+            # execute the request
+            response = requests.get(url, params={"q": "completed", "page": page}, timeout=60, )
 
+            # if response = 429 -> rate limited, retry after waiting
             if response.status_code == 429:
                 tries += 1
                 print(f"Rate limited on page {page}. Retry {tries}/10")
-
                 time.sleep(5)
                 continue
 
@@ -73,49 +68,39 @@ def get_all_events():
             request_success = True
             break
 
+        # if the request was not a success after 10 tries, onto the next page
         if not request_success:
             print(f"Giving up on page {page}.")
             continue
 
+        # getting the data from the response
         data = response.json()["data"]["segments"]
-        event_dao = EventDao(db_connection)
-
         for event_line in data:
             if is_tier_1_before_2027(event_line):
-                print(event_line)
-                title = event_line['title']
-                event_id = event_line['event_id']
-                region = Region.get_value_from_string(event_line['region'])
-                print(region)
+                title, event_id, region = (event_line['title'], event_line['event_id'],
+                                           Region.get_value_from_string(event_line['region']))
                 event = Event(event_id, title, region)
                 event_dao.save(event)
                 print(event)
 
         print(f"Page {page}/100 processed")
 
-    return vct_events
 
-
-def get_all_matches_ids_from_events(vct_events):
+def fetch_all_matches_from_events():
     url = "http://127.0.0.1:3001/v2/events/matches"
-    vct_matches_ids = []
     response = []
 
-    for event in vct_events:
-        event_id = event["event_id"]
+    for event in event_dao.find_all():
         request_success = False
         tries = 0
 
         while tries < 10:
-            response = requests.get(
-                url,
-                params={"event_id": event_id},
-                timeout=60,
-            )
+            response = requests.get(url, params={"event_id": event.identifier}, timeout=60, )
 
+            # if response = 429 -> rate limited, retry after waiting
             if response.status_code == 429:
                 tries += 1
-                print(f"Rate limited on event {event_id}. Retry {tries}/10")
+                print(f"Rate limited on event {event.identifier}. Retry {tries}/10")
                 time.sleep(5)
                 continue
 
@@ -124,91 +109,105 @@ def get_all_matches_ids_from_events(vct_events):
             break
 
         if not request_success:
-            print(f"Giving up on event {event_id}.")
+            print(f"Giving up on event {event.identifier}.")
             continue
 
         data = response.json()["data"]["segments"]
+        print(data)
 
-        for match in data:
-            vct_matches_ids.append(match["match_id"])
+        for match_line in data:
+            match_id = match_line["match_id"]
+            team_1_id, team_2_id = get_team_ids_from_match(match_id)
+            fetch_teams_from_id(team_1_id)
+            fetch_teams_from_id(team_2_id)
 
-        print(f"Event {event_id} processed")
-
-    return vct_matches_ids
+        print(f"Event {event.identifier} processed")
 
 
-def get_all_rounds_from_matches(matches_ids):
+def fetch_match_from_id(match_id):
+    return
+
+
+def fetch_teams_from_id(team_id):
+    url = "http://127.0.0.1:3001/v2/team/"+team_id
+    response = []
+    request_success = False
+    tries = 0
+
+    while tries < 10:
+        response = requests.get(url, params={}, timeout=60, )
+
+        # if response = 429 -> rate limited, retry after waiting
+        if response.status_code == 429:
+            tries += 1
+            print(f"Rate limited on team {team_id}. Retry {tries}/10")
+            time.sleep(5)
+            continue
+
+        print("URL:", response.url)
+        print("Status:", response.status_code)
+        print("Response:", response.text)
+
+        response.raise_for_status()
+        request_success = True
+        break
+
+    if not request_success:
+        print(f"Giving up on team {team_id}.")
+        return
+
+    data = response.json()["data"]["segments"]
+    print(data)
+
+
+def get_team_ids_from_match(match_id):
     url = "http://127.0.0.1:3001/v2/match/logs"
 
-    for match_id in matches_ids:
-        pprint(match_id)
+    request_success = False
+    tries = 0
+    response = None
 
-        request_success = False
-        tries = 0
+    while tries < 10:
+        response = requests.get(url, params={"match_id": match_id}, timeout=60, )
 
-        while tries < 10:
-            response = requests.get(
-                url,
-                params={"match_id": match_id},
-                timeout=60,
-            )
-
-            if response.status_code == 429:
-                tries += 1
-                print(f"Rate limited on match {match_id}. Retry {tries}/10")
-                time.sleep(5)
-                continue
-
-            response.raise_for_status()
-            request_success = True
-            break
-
-        if not request_success:
-            print(f"Giving up on match {match_id}.")
+        if response.status_code == 429:
+            tries += 1
+            print(f"Rate limited on match {match_id}. Retry {tries}/10")
+            time.sleep(5)
             continue
 
-        data = response.json()
-        if not data["data"]["segments"]:
-            print(f"No data found for match {match_id}.")
-            continue
+        response.raise_for_status()
+        request_success = True
+        break
 
-        ## print(data["data"])
-        game = data["data"]["segments"][0]
+    # error cases
+    if not request_success:
+        print(f"Giving up on match {match_id}.")
+        return "", ""
 
-        if not game["rounds"]:
-            print(f"Empty game {match_id}, ignoring it.")
-            continue
+    if response is None:
+        print(f"No data found for match {match_id}.")
+        return "", ""
 
-        map_name = game["map"]
-        team1_tag = game["teams"]["team1"]["tag"]
-        team2_tag = game["teams"]["team2"]["tag"]
+    data = response.json()
 
-        for round_json in game["rounds"]:
-            round_atk_team = round_json["attacking_side"]
-            round_def_team = "team2" if round_atk_team == "team1" else "team1"
-            round_winner = round_json["winner"]
-            round_economy = Round.compute_economy(round_json)
-            round_team1score = round_json["score"]["team1"]
-            round_team2score = round_json["score"]["team2"]
+    if not data["data"]["segments"]:
+        print(f"No data found for match {match_id}.")
+        return "", ""
 
-            round_data = Round(
-                map_name,
-                round_atk_team,
-                round_def_team,
-                round_winner,
-                round_economy,
-                round_team1score,
-                round_team2score,
-                team1_tag,
-                team2_tag
-            )
+    game = data["data"]["segments"][0]
 
-            round_data.to_csv("rounds.csv")
+    if not game["rounds"]:
+        print(f"Empty game {match_id}, ignoring it.")
+        return "", ""
 
-        print(f"Match {match_id} processed successfully.")
+    team1_id = game["teams"]["team1"]["tag"]
+    team2_id = game["teams"]["team2"]["tag"]
+
+    return team1_id, team2_id
 
 
 def retrieve_rounds():
-    vct_events = get_all_events()
-    ##vct_matches = get_all_matches_ids_from_events(vct_events)
+    fetch_all_events()
+    fetch_all_matches_from_events()
     ##get_all_rounds_from_matches(vct_matches)

@@ -29,15 +29,12 @@ def main():
         wait_for_api(api)
         # start data retrieval
         if os.path.exists("database/database.db"):
-            answer = input("Database found. Do you want to delete and re-create the database? [Y/N]")
+            answer = input("Database found. Do you want to drop and re-create the SQL tables? [Y/N]")
             if answer.lower() == "y":
-                print("Removing database...")
-                os.remove("database/database.db")
+                print("Dropping and creating...")
                 database_setup.create_database()
-            answer = input("Database found. Do you want to create the tables on the existing database? [Y/N]")
-            if answer.lower() == "y":
-                print("Creating tables...")
-                database_setup.create_database()
+            else:
+                print("Using past database.")
         else:
             print("No database found, creating the database")
             database_setup.create_database()
@@ -54,6 +51,8 @@ def main():
             except subprocess.TimeoutExpired:
                 api.kill()
                 api.wait()
+
+    input("Press any key to")
 
 
 def wait_for_api(api):

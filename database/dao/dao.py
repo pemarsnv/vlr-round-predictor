@@ -1,14 +1,8 @@
 from abc import ABC, abstractmethod
-from sqlite3 import Connection as SQLiteConnection
-from typing import Optional
-
-from .connection import Connection
 
 
 class DaoInterface(ABC):
-    def __init__(self, connection: Optional[SQLiteConnection] = None):
-        if connection is None:
-            connection = Connection().get_connection()
+    def __init__(self, connection):
         self.connection = connection
 
     @abstractmethod

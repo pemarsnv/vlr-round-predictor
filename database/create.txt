@@ -1,17 +1,21 @@
+DROP TABLE IF EXISTS regions;
 CREATE TABLE IF NOT EXISTS regions(
     id TEXT PRIMARY KEY);
 
+DROP TABLE IF EXISTS teams;
 CREATE TABLE IF NOT EXISTS teams(
     id TEXT PRIMARY KEY,
-    region_id TEXT NOT NULL,
-    FOREIGN KEY(region_id) REFERENCES regions(id));
+    name TEXT NOT NULL,
+    region_id TEXT NOT NULL);
 
+DROP TABLE IF EXISTS events;
 CREATE TABLE IF NOT EXISTS events(
     id INTEGER PRIMARY KEY,
     name TEXT,
     region_id TEXT,
     FOREIGN KEY(region_id) REFERENCES regions(id));
 
+DROP TABLE IF EXISTS matches;
 CREATE TABLE IF NOT EXISTS matches(
     id INTEGER PRIMARY KEY,
     team1_id TEXT,
@@ -22,12 +26,14 @@ CREATE TABLE IF NOT EXISTS matches(
     FOREIGN KEY(team2_id) REFERENCES teams(id),
     FOREIGN KEY(event_id) REFERENCES events(id));
 
+DROP TABLE IF EXISTS games;
 CREATE TABLE IF NOT EXISTS games(
     id INTEGER PRIMARY KEY,
     match_id INTEGER,
     map TEXT NOT NULL,
     FOREIGN KEY(match_id) REFERENCES matches(id));
 
+DROP TABLE IF EXISTS rounds;
 CREATE TABLE IF NOT EXISTS rounds(
     round_number INTEGER,
     game_id INTEGER NOT NULL,

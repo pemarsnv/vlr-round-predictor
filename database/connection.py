@@ -17,6 +17,12 @@ class Connection:
             cls._instance = instance
         return cls._instance
 
+    @classmethod
+    def get_instance(cls):
+        if cls._instance is None:
+            cls()
+        return cls._instance
+
     def get_connection(self):
         return self.connection
 

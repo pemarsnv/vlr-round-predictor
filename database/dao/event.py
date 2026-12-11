@@ -1,12 +1,12 @@
 from dataclasses import dataclass
-from typing import Optional
+from enumeration.region import Region
 
 
 @dataclass
 class Event:
     identifier: int
     name: str
-    region: str
+    region: Region
 
     def __str__(self):
-        return self.name + " (" + self.identifier.__str__() + ") [" + self.region + "]"
+        return self.name + " (" + self.identifier.__str__() + ") [" + self.region.value + "]"

@@ -28,13 +28,19 @@ def main():
         # start the vlrggapi
         wait_for_api(api)
         # start data retrieval
-        if os.path.exists("rounds.csv"):
-            os.remove("rounds.csv")
-        answer = input("Do you want to create the database? [Y/N]")
-        if answer.lower() == "y":
+        if os.path.exists("database/database.db"):
+            answer = input("Database found. Do you want to drop and re-create the SQL tables? [Y/N]")
+            if answer.lower() == "y":
+                print("Dropping and creating...")
+                database_setup.create_database()
+            else:
+                print("Using past database.")
+        else:
+            print("No database found, creating the database")
             database_setup.create_database()
         answer = input("Do you want to fetch the data from VLRGGAPI and insert data in the database? [Y/N]")
         if answer.lower() == "y":
+            print("Retrieving rounds...")
             data_fetcher.retrieve_rounds()
 
     finally:
@@ -45,6 +51,8 @@ def main():
             except subprocess.TimeoutExpired:
                 api.kill()
                 api.wait()
+
+    input("Press any key to")
 
 
 def wait_for_api(api):
